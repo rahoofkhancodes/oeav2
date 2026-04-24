@@ -1,0 +1,36 @@
+dataflow_path_config: "edfi_transfer_v4p0p0_raw_to_bronze"
+control:
+    refresh_frequency_hours: 1
+    refresh_frequency_days: 0.5
+    buffer_period_days: 5
+    priority: 1
+    session_partitions: NULL                                            # IGNORE (TO BE RENAMED)
+    enforce_directory_watermark: false
+    force_overwrite: false
+source:
+    directory_version: $oea_config.values.raw_directory_version         # Reference must be present in the master file
+    relative_path: 'ed-fi/classPeriods'                                         
+    format: "json"
+    read_options: $read_options.values.edfi_json_read_options           # Reference must be present in the master file
+    path_field_map: $path_field_map.values.edfi_default_map             # Reference must be present in the master file
+    delete_identifiers: ['id', 'Id']
+destination:
+    primary_key: ["id"]
+    partition_keys: ['_META_DISTRICT_ID', '_META_SCHOOL_YEAR']
+    write_type: "upsert"
+    upsert_extra_args:
+        prune_expr: $prune_exprs.values.edfi_upsert_prune_expr         # Reference must be present in the master file
+        enable_surrogate_key: false
+        surrogate_key: _META_BRONZE_SURROGATE_KEY
+        compare_hash: false
+        compare_fields: "*"
+        update_fields: "*"
+        insert_fields: "*"# Reference must be present in the master file
+    format: "delta"
+    scd_type: 1
+    delete_mode: "soft"
+    relative_path: 'edfi/classPeriods'                              # For external tables
+    catalog:
+        schema: "edfi"
+        table: "classPeriods"
+    write_options: $write_options.values.edfi_delta_write_options       # Reference must be present in the master file

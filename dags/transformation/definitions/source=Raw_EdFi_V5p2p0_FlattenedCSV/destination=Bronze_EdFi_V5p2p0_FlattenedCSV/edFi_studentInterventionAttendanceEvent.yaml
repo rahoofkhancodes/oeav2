@@ -1,0 +1,37 @@
+dataflow_path_config: "edfi_csv_transfer_raw_v5p2p0_to_bronze_v5p2p0"
+control:
+    refresh_frequency_hours: 1
+    refresh_frequency_days: 0.5
+    buffer_period_days: 5
+    priority: 1
+    session_partitions: NULL
+    enforce_directory_watermark: false
+    enforce_schema: true
+
+source:
+    directory_version: $oea_config.values.raw_directory_version
+    relative_path: 'ed-fi/edFi_studentInterventionAttendanceEvent'
+    format: "csv"
+    read_options: $read_options.values.edfi_csv_read_options
+    path_field_map: $path_field_map.values.edfi_default_map
+
+destination:
+    primary_key: ["`attendanceEventCategoryDescriptor`", "`eventDate`", "`interventionReference.educationOrganizationId`", "`interventionReference.interventionIdentificationCode`", "`studentReference.studentUniqueId`", "_META_DISTRICT_ID", "_META_SCHOOL_YEAR"]
+    partition_keys: ['_META_DISTRICT_ID', '_META_SCHOOL_YEAR']
+    write_type: "upsert"
+    upsert_extra_args:
+        prune_expr: $prune_exprs.values.edfi_default_prune_expr
+        enable_surrogate_key: false
+        surrogate_key: _META_BRONZE_SURROGATE_KEY
+        compare_hash: false
+        compare_fields: "*"
+        update_fields: "*"
+        insert_fields: "*"
+    format: "delta"
+    scd_type: 1
+    delete_mode: "soft"
+    relative_path: 'edfi/edFi_studentInterventionAttendanceEvent'
+    catalog:
+        schema: ""
+        table: "edFi_studentInterventionAttendanceEvent"
+    write_options: $write_options.values.edfi_delta_write_options

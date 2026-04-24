@@ -1,0 +1,62 @@
+control:
+    buffer_period_days: 5
+    bypass_buffering: true
+    priority: 1
+destination:
+    primary_key: lakeId
+    write_type: upsert
+    watermark:
+        column: rundate
+        type: datetime
+        format: yyyyMMddHHmmssSSS
+    format: delta
+    catalog:
+        schema: edfi
+        table: assessments_platformTypes
+    create_surrogate_key: false
+    upsert_extra_params:
+        prune_expr: $prune_exprs.values.edfi_csv_upsert_prune_expr
+    overwrite_extra_params:
+        prune_expr: $prune_exprs.values.edfi_csv_overwrite_prune_expr
+    partition_keys: [DistrictId, SchoolYear, _META_SOURCE_ID]
+sql:
+    step1_edfi_assessment_edFi_assessmentScore:
+        statement: |-
+            SELECT
+              *,
+              _META_SCHOOL_YEAR AS SchoolYear,
+              CAST(CONCAT_WS(
+                '_',
+                _META_DISTRICT_ID,
+                _META_SCHOOL_YEAR,
+                REGEXP_REPLACE(`assessmentReportingMethodDescriptor`, '#', '_')
+              ) AS STRING) AS `assessmentReportingMethodDescriptorLakeId`,
+              CAST(CONCAT_WS(
+                '_',
+                _META_DISTRICT_ID,
+                _META_SCHOOL_YEAR,
+                REGEXP_REPLACE(`resultDatatypeTypeDescriptor`, '#', '_')
+              ) AS STRING) AS `resultDatatypeTypeDescriptorLakeId`,
+              CONCAT_WS(
+                '_',
+                _META_DISTRICT_ID,
+                _META_SCHOOL_YEAR,
+                SHA2(
+                  CONCAT_WS(
+                    '_',
+                    `edFi_assessment.assessmentIdentifier`,
+                    `edFi_assessment.namespace`,
+                    `edFi_assessment.educationOrganizationReference.educationOrganizationId`,
+                    `edFi_assessment.contentStandard.mandatingEducationOrganizationReference.educationOrganizationId`,
+                    `assessmentReportingMethodDescriptor`
+                  ),
+                  256
+                )
+              ) AS lakeId
+            FROM $(lakehouses.values.lakehouse_bronze_edfi_v5p2p0_ods).edfi_assessment_edFi_assessmentScore
+        cacheable: true
+        standard: edfi[recon-struct-nodesc-nodot]
+depends_on:
+    sources: []
+    transformed_tables: []
+dataflow_path_config: edfi_csv_transfer_v5p2p0_bronze_to_silver

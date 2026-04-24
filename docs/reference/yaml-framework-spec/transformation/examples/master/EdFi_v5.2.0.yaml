@@ -1,0 +1,1032 @@
+# ============================================================
+# DETAILS
+# ------------------------------------------------------------
+# DAGs defined in this YAML:
+#   • edfi_transfer_v5p2p0_raw_to_bronze
+# ============================================================
+
+parameters:
+    global:
+        schema_enabled: &global_schema_enabled_flag false
+        raw_directory_version: &raw_directory_version 2
+        system_lakehouse: &system_lakehouse "system_dev"
+    edfi:        
+        raw_edfi_v5p2p0_lakehouse: &raw_edfi_v5p2p0_lakehouse "raw_edfi_v5p2p0_multitenant_dev"                         # NOTE: Ed-Fi Parameter 
+        bronze_edfi_v5p2p0_lakehouse: &bronze_edfi_v5p2p0_lakehouse "bronze_edfi_v5p2p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+        silver_edfi_v5p2p0_lakehouse: &silver_edfi_v5p2p0_lakehouse "silver_edfi_v5p2p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+config:
+    dag_type: "hybrid"
+    global:
+        definition:
+            root: "configs/global/hybrid"
+            lakehouse_name: *system_lakehouse
+    dataflow_path_config:
+          - name: edfi_transfer_v5p2p0_raw_to_bronze
+            source:
+                root: "data/modules/EdFi/Version=5.2.0/Id=Local/SchoolYear={SessionSchoolYear}"
+                stage: "raw"
+                lakehouse_name: *raw_edfi_v5p2p0_lakehouse
+                lakehouse_options:
+                    schema_enabled: *global_schema_enabled_flag
+            destination:
+                root: "data/modules/EdFi/Version=5.2.0/Id=Local"
+                stage: "bronze"
+                lakehouse_name: *bronze_edfi_v5p2p0_lakehouse
+                lakehouse_options:
+                    schema_enabled: *global_schema_enabled_flag
+            checkpoint:
+                head: "data/modules/EdFi/Version=5.2.0/Id=Local/SchoolYear={SessionSchoolYear}/_checkpoints"
+                tail: "EdFi/Version=5.2.0/Id=Local/spark"
+                lakehouse_name: *raw_edfi_v5p2p0_lakehouse
+                lakehouse_options:
+                    schema_enabled: *global_schema_enabled_flag
+references:
+    - name: path_field_map
+      values:
+        edfi_default_map:
+        - key: DistrictId
+          value: _META_DISTRICT_ID
+        - key: DistrictId
+          value: _META_TENANT_ID
+        - key: SchoolYear
+          value: _META_SCHOOL_YEAR
+        - key: Id
+          value: _META_SOURCE_ID
+        - key: Version
+          value: _META_SOURCE_VERSION
+    - name: read_options
+      values:
+        edfi_json_read_options:
+            multiline: false
+    - name: write_options
+      values:
+        edfi_delta_write_options:
+            mergeSchema: 'true'
+    - name: prune_exprs
+      values:
+        edfi_upsert_prune_expr: NULL
+        edfi_overwrite_prune_expr: NULL
+    - name: lakehouses
+      values:
+        silver_edfi_v5p2p0_lakehouse: *silver_edfi_v5p2p0_lakehouse                          
+    - name: oea_config
+      values:
+        raw_directory_version: *raw_directory_version
+    # - name: sql_scopes
+    #   values:
+    #     session_district_ids: *session_district_ids
+dag:
+  edfi_transfer_v5p2p0_raw_to_bronze:
+    nodes:
+    - name: edfi_absenceEventCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_absenceEventCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_academicSubjectDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_academicSubjectDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_addressTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_addressTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_administrativeFundingControlDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_administrativeFundingControlDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentItemCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentItemCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentItemResultDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentItemResultDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentItems
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentItems.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentPeriodDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentPeriodDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessmentReportingMethodDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessmentReportingMethodDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_assessments
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_assessments.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_attendanceEventCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_attendanceEventCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_behaviorDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_behaviorDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_calendarDates
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_calendarDates.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_calendarEventDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_calendarEventDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_calendars
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_calendars.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_careerPathwayDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_careerPathwayDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_charterStatusDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_charterStatusDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_classPeriods
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_classPeriods.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_classroomPositionDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_classroomPositionDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_cohorts
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_cohorts.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_cohortScopeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_cohortScopeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_cohortTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_cohortTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_communityOrganizations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_communityOrganizations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_communityProviders
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_communityProviders.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_continuationOfServicesReasonDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_continuationOfServicesReasonDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_countryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_countryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_courseOfferings
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_courseOfferings.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_courses
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_courses.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_creditTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_creditTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_cteProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_cteProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disabilityDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disabilityDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disabilityDesignationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disabilityDesignationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disabilityDeterminationSourceTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disabilityDeterminationSourceTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disciplineActions
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disciplineActions.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disciplineDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disciplineDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disciplineIncidentParticipationCodeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disciplineIncidentParticipationCodeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_disciplineIncidents
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_disciplineIncidents.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_educationalEnvironmentDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_educationalEnvironmentDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_educationOrganizationIdentificationSystemDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_educationOrganizationIdentificationSystemDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_educationOrganizationNetworkAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_educationOrganizationNetworkAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_educationServiceCenters
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_educationServiceCenters.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_electronicMailTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_electronicMailTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_entryGradeLevelReasonDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_entryGradeLevelReasonDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_entryTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_entryTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_exitWithdrawTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_exitWithdrawTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_feederSchoolAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_feederSchoolAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_gradeLevelDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_gradeLevelDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_grades
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_grades.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_gradeTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_gradeTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_gradingPeriodDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_gradingPeriodDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_gradingPeriods
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_gradingPeriods.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_graduationPlans
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_graduationPlans.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_graduationPlanTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_graduationPlanTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_homelessPrimaryNighttimeResidenceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_homelessPrimaryNighttimeResidenceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_homelessProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_homelessProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_incidentLocationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_incidentLocationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_institutionTelephoneNumberTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_institutionTelephoneNumberTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_languageDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_languageDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_languageInstructionProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_languageInstructionProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_languageuseDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_languageuseDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_learningStandards
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_learningStandards.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_levelOfEducationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_levelOfEducationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_localEducationAgencies
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_localEducationAgencies.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_localEducationAgencyCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_localEducationAgencyCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_locations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_locations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_migrantEducationProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_migrantEducationProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_monitoredDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_monitoredDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_neglectedOrDelinquentProgramDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_neglectedOrDelinquentProgramDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_neglectedOrDelinquentProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_neglectedOrDelinquentProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_objectiveAssessments
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_objectiveAssessments.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_operationalStatusDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_operationalStatusDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_organizationDepartments
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_organizationDepartments.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_participationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_participationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_performanceLevelDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_performanceLevelDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_postSecondaryInstitutions
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_postSecondaryInstitutions.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_proficiencyDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_proficiencyDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_programs
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_programs.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_programSponsorDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_programSponsorDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_programTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_programTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_progressDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_progressDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_progressLevelDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_progressLevelDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_raceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_raceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_reasonExitedDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_reasonExitedDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_reporterDescriptionDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_reporterDescriptionDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_residencyStatusDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_residencyStatusDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_responseIndicatorDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_responseIndicatorDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_resultDatatypeTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_resultDatatypeTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_schoolCategoryDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_schoolCategoryDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_schoolFoodServiceProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_schoolFoodServiceProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_schools
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_schools.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_schoolTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_schoolTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_schoolYearTypes
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_schoolYearTypes.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_sections
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_sections.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_serviceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_serviceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_sessions
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_sessions.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_sexDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_sexDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_specialEducationProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_specialEducationProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_specialEducationSettingDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_specialEducationSettingDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffAbsenceEvents
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffAbsenceEvents.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffClassificationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffClassificationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffDisciplineIncidentAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffDisciplineIncidentAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffEducationOrganizationAssignmentAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffEducationOrganizationAssignmentAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffEducationOrganizationEmploymentAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffEducationOrganizationEmploymentAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffs
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffs.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_staffSectionAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_staffSectionAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_stateAbbreviationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_stateAbbreviationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_stateEducationAgencies
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_stateEducationAgencies.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentAssessments
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentAssessments.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentCharacteristicDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentCharacteristicDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentCohortAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentCohortAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentCTEProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentCTEProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentDisciplineIncidentAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentDisciplineIncidentAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentDisciplineIncidentBehaviorAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentDisciplineIncidentBehaviorAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentEducationOrganizationAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentEducationOrganizationAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentHomelessProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentHomelessProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentLanguageInstructionProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentLanguageInstructionProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentMigrantEducationProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentMigrantEducationProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentNeglectedOrDelinquentProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentNeglectedOrDelinquentProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentParticipationCodeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentParticipationCodeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_students
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_students.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSchoolAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSchoolAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSchoolFoodServiceProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSchoolFoodServiceProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSectionAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSectionAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSchoolAttendanceEvents
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSchoolAttendanceEvents.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSectionAttendanceEvents
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSectionAttendanceEvents.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentSpecialEducationProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentSpecialEducationProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_studentTitleIPartAProgramAssociations
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_studentTitleIPartAProgramAssociations.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_technicalSkillsAssessmentDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_technicalSkillsAssessmentDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_telephoneNumberTypeDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_telephoneNumberTypeDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_termDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_termDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_titleIPartAParticipantDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_titleIPartAParticipantDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_titleIPartAProgramServiceDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_titleIPartAProgramServiceDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_titleIPartASchoolDesignationDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_titleIPartASchoolDesignationDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []
+    - name: edfi_weaponDescriptors
+      active: true
+      node_type: transfer
+      definition_relative_path: Definitions/Ed-Fi/DataModels/5.2.0/edfi_weaponDescriptors.yaml
+      depends_on:
+        sources: []
+        transformed_tables: []

@@ -1,0 +1,189 @@
+stages:
+    edfi_ods_transfer_raw_v5p2p0_to_bronzestaging_v5p2p0:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "OEA_ETL_DAG_Processor"
+            type: "notebook"
+            configs: NULL
+        parameters:
+            param_districtId@string: ''
+            param_schoolYear@string: $edfi_context.values.edfi_api_school_year
+            param_oeaConfigs@object: $oea_context.values.config
+            param_nodes@object: ['edfi_assessments']
+            param_skipNodes@object: NULL
+            param_controlParams@object:
+                force_full_transfer: false
+                force_overwrite: false
+                lowercase_catalog: false
+                invalidate_cache: true
+                create_surrogate_key: false
+                bypass_buffering: true
+                write_options:
+                    mergeSchema: 'true'
+            param_dagType@string: 'hybrid'
+            param_dagIdentifier@string: edfi_ods_transfer_raw_v5p2p0_to_bronzestaging_v5p2p0
+            param_standard@string: 'edfi'
+            param_standardConfigs@object: $edfi_connections.values.edfi_v5p2p0
+            param_sqlParams@object: NULL
+            param_masterFileRelativePath@string: 'configs/dags/transformation/EdFi_v5.2.0.yaml'
+            param_numThreads@int: 16
+        depends_on: []
+    
+    edfi_ods_transfer_bronzestaging_v5p2p0_to_bronze_v5p2p0:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "OEA_ETL_DAG_Processor"
+            type: "notebook"
+            configs: NULL
+        parameters:
+            param_districtId@string: ''
+            param_schoolYear@string: $edfi_context.values.edfi_api_school_year
+            param_oeaConfigs@object: $oea_context.values.config
+            param_nodes@object: ['edfi_assessments']
+            param_skipNodes@object: NULL
+            param_controlParams@object:
+                force_full_transfer: false
+                force_overwrite: false
+                lowercase_catalog: false
+                invalidate_cache: true
+                create_surrogate_key: false
+                bypass_buffering: true
+                write_options:
+                    mergeSchema: 'true'
+            param_dagType@string: 'hybrid'
+            param_dagIdentifier@string: edfi_ods_transfer_bronzestaging_v5p2p0_to_bronze_v5p2p0
+            param_standard@string: 'edfi'
+            param_standardConfigs@object: $edfi_connections.values.edfi_v5p2p0
+            param_sqlParams@object: NULL
+            param_masterFileRelativePath@string: 'configs/dags/transformation/EdFi_v5.2.0.yaml'
+            param_numThreads@int: 16
+        depends_on: ['edfi_ods_transfer_raw_v5p2p0_to_bronzestaging_v5p2p0']
+    
+    edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "OEA_ETL_DAG_Processor"
+            type: "notebook"
+            configs: NULL
+        parameters:
+            param_districtId@string: ''
+            param_schoolYear@string: $edfi_context.values.edfi_api_school_year
+            param_oeaConfigs@object: $oea_context.values.config
+            param_nodes@object: ['edfi_assessments']
+            param_skipNodes@object: NULL
+            param_controlParams@object:
+                force_full_transfer: false
+                force_overwrite: false
+                lowercase_catalog: false
+                invalidate_cache: true
+                create_surrogate_key: false
+                bypass_buffering: true
+                write_options:
+                    mergeSchema: 'true'
+            param_dagType@string: 'hybrid'
+            param_dagIdentifier@string: edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0
+            param_standard@string: 'edfi'
+            param_standardConfigs@object: $edfi_connections.values.edfi_v5p2p0
+            param_sqlParams@object: NULL
+            param_masterFileRelativePath@string: 'configs/dags/transformation/EdFi_v5.2.0.yaml'
+            param_numThreads@int: 16
+        depends_on: ['edfi_ods_transfer_bronzestaging_v5p2p0_to_bronze_v5p2p0']
+
+    edfi_csv_transfer_raw_v5p2p0_to_bronze_v5p2p0:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "OEA_ETL_DAG_Processor"
+            type: "notebook"
+            configs: NULL
+        parameters:
+            param_districtId@string: ''
+            param_schoolYear@string: $edfi_context.values.edfi_api_school_year
+            param_oeaConfigs@object: $oea_context.values.config
+            param_nodes@object: ['edFi_assessment']
+            param_skipNodes@object: NULL
+            param_controlParams@object:
+                force_full_transfer: false
+                force_overwrite: false
+                lowercase_catalog: false
+                invalidate_cache: true
+                create_surrogate_key: false
+                bypass_buffering: true
+                write_options:
+                    mergeSchema: 'true'
+            param_dagType@string: 'hybrid'
+            param_dagIdentifier@string: edfi_csv_transfer_raw_v5p2p0_to_bronze_v5p2p0
+            param_standard@string: 'edfiDerived[flattened]'
+            param_standardConfigs@object: $edfi_connections.values.edfi_v5p2p0
+            param_sqlParams@object: NULL
+            param_masterFileRelativePath@string: 'configs/dags/transformation/EdFi_v5.2.0.yaml'
+            param_numThreads@int: 16
+        depends_on: ['edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0']
+
+    edfi_csv_transfer_bronze_v5p2p0_to_silver_v5p2p0:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "OEA_ETL_DAG_Processor"
+            type: "notebook"
+            configs: NULL
+        parameters:
+            param_districtId@string: ''
+            param_schoolYear@string: $edfi_context.values.edfi_api_school_year
+            param_oeaConfigs@object: $oea_context.values.config
+            param_nodes@object: ['edFi_assessment']
+            param_skipNodes@object: NULL
+            param_controlParams@object:
+                force_full_transfer: false
+                force_overwrite: false
+                lowercase_catalog: false
+                invalidate_cache: true
+                create_surrogate_key: false
+                bypass_buffering: true
+                write_options:
+                    mergeSchema: 'true'
+            param_dagType@string: 'hybrid'
+            param_dagIdentifier@string: edfi_csv_transfer_bronze_v5p2p0_to_silver_v5p2p0
+            param_standard@string: 'edfi[recon-struct-nodesc-nodot]'
+            param_standardConfigs@object: $edfi_connections.values.edfi_v5p2p0
+            param_sqlParams@object: NULL
+            param_masterFileRelativePath@string: 'configs/dags/transformation/EdFi_v5.2.0.yaml'
+            param_numThreads@int: 16
+        depends_on: ['edfi_csv_transfer_raw_v5p2p0_to_bronze_v5p2p0', 'edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0']
+
+    edfi_unified_silver_v5p2p0_to_gold_events_multiversion:
+        active: true
+        timeout_seconds: 3600
+        poll_interval_seconds: 5
+        max_num_polls: 1000
+        item: 
+            name: "EdFi_DeNormalizer_Notebook"
+            type: "notebook"
+            configs: NULL
+        parameters:  
+            workspaceId@string: $defaults.values.default_workspace
+            sourceLakehouseId@string: '053f9169-ccac-45c5-a7e9-676d8cc1a35a'
+            sourceLakehouseName@string: 'lakehouse_silver_edfi_v5p2p0_unified'
+            resourcesSwaggerUrl@string: 'https://api.ed-fi.org/v7.3/api/metadata/data/v3/resources/swagger.json'
+            descriptorsSwagger@string: 'https://api.ed-fi.org/v7.3/api/metadata/data/v3/descriptors/swagger.json'
+            targetLakehouseId@string: 'ba5ff832-8dea-4a8d-88af-9a4abf795033'
+            targetTable@string@string: 'DataStandard5_2_0'
+            referenceLakehouseId@string: '3676685d-67e1-42df-9187-20933b0238f8'
+            referenceEdFiRelativePath@string: 'data/modules/EdFi/Version=5.2.0/Id=Local/edfi'
+            createEmptyGoldTable@bool: false
+        depends_on: ['edfi_csv_transfer_bronze_v5p2p0_to_silver_v5p2p0', 'edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0']
+
+depends_on: []

@@ -1,0 +1,123 @@
+name: Wheel Release 28Jan'26
+
+# Manual trigger only
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (e.g., v1.2.3)"
+        required: true
+        default: "v0.3.9"
+
+permissions:
+  contents: write  # allows tag creation and release
+
+jobs:
+  build-and-upload-wheel:
+    runs-on: ubuntu-latest
+
+    steps:
+    # Step 1: Checkout repository
+    - name: Checkout repository
+      uses: actions/checkout@v3
+      with:
+        fetch-depth: 0   # full history needed for tagging
+      
+      # Step 2: Checkout if its on he correct branch (change it to main/master when merging)
+    # - name: Ensure correct branch
+    #   run: |
+    #     if [ "${GITHUB_REF_NAME}" != "main" ]; then
+    #       echo "Error: This workflow can only be run on 'main' branch. Current branch is '${GITHUB_REF_NAME}'"
+    #       exit 1
+    #     fi
+
+    # Step 3: Set up Python
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+
+    # Step 4: Install build tools
+    - name: Install build tools
+      run: python -m pip install --upgrade pip setuptools wheel build
+
+    # Step 5: Show dist folder (optional debug)
+    - name: Show dist folder
+      run: |
+        echo "Files in dist folder:"
+        ls dist || true
+
+    # Step 6: Install GitHub CLI
+    - name: Install GitHub CLI
+      run: sudo apt-get update && sudo apt-get install -y gh
+
+    # Step 7: Set Release Tag from workflow input
+    - name: Set Release Tag
+      run: |
+        echo "RELEASE_TAG=${{ github.event.inputs.release_tag }}" >> $GITHUB_ENV
+        echo "Using release tag: ${{ github.event.inputs.release_tag }}"
+
+    # Step 8: Check if tag exists
+    - name: Check if Git tag exists
+      run: |
+        if git rev-parse "$RELEASE_TAG" >/dev/null 2>&1; then
+          echo "Error: Tag $RELEASE_TAG already exists!"
+          exit 1
+        fi
+
+    # Step 9: Configure Git
+    - name: Configure Git
+      run: |
+        git config user.name "github-actions"
+        git config user.email "github-actions@github.com"
+
+    # Step 10: Create Annotated Git Tag
+    - name: Create Annotated Git Tag
+      run: |
+        git tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG"
+        git push origin "$RELEASE_TAG"
+
+    # Step 11: Build .whl
+    - name: Build Wheel
+      run: |
+        # Write version from workflow input
+        echo "${RELEASE_TAG#v}" > VERSION
+
+        # Optional sanity check
+        cat VERSION
+        python -m build --wheel
+
+    - name: Zip notebooks
+      run: |
+        if [ -d cloud ]; then
+          zip -r notebooks.zip cloud
+        else
+          echo "cloud/ directory not found, skipping zip"
+        fi
+
+    - name: Zip DSLs
+      run: |
+        if [ -d dags ]; then
+          zip -r dags.zip dags
+        else
+          echo "dags/ directory not found, skipping zip"
+        fi
+
+    # Step 12: Create Draft Release & Upload Wheel
+    - name: Create Draft Release & Upload Wheel
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        gh release create "$RELEASE_TAG" dist/*.whl \
+          notebooks.zip \
+          dags.zip \
+          --title "Release $RELEASE_TAG" \
+    #      --draft \
+    #      --prerelease
+
+    # # Step 13: Run tests to verify the wheel
+    # - name: Run tests
+    #   run: | 
+    #     pip install pytest
+    #     pytest tests/ -v -s --maxfail=1 --disable-warnings
+    #     echo "Tests completed successfully."

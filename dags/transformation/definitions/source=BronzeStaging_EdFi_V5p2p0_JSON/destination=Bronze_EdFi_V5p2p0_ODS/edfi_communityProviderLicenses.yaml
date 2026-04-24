@@ -1,0 +1,35 @@
+dataflow_path_config: edfi_ods_transfer_bronzestaging_v5p2p0_to_bronze_v5p2p0
+control:
+    refresh_frequency_hours: 1
+    refresh_frequency_days: 0.5
+    buffer_period_days: 5
+    priority: 1
+    force_full_transfer: false
+destination:
+    primary_key: [id]
+    surrogate_key: _META_SURROGATE_KEY
+    write_type: upsert
+    format: delta
+    catalog:
+        schema: edfi
+        table: communityProviderLicenses
+    watermark:
+        column: "rundate"
+        type: "datetime"
+        format: "yyyyMMddHHmmssSSS"
+    is_table_managed: false
+    relative_path: edfi/communityProviderLicenses
+    create_surrogate_key: false
+    upsert_extra_params:
+        prune_expr: sink._META_SOURCE_VERSION = '5.2.0'
+    overwrite_extra_params:
+        prune_expr: _META_SOURCE_VERSION = '5.2.0'
+    partition_keys: []
+sql:
+    etl_communityProviderLicenses:
+        statement: |-
+            SELECT *  FROM $source_lakehouse_name.edfi_communityproviderlicenses
+        cacheable: true
+depends_on:
+    data_sources: []
+    transformed_tables: []

@@ -1,0 +1,22 @@
+control:
+    refresh_frequency_hours: 1
+    refresh_frequency_days: 0.5
+    priority: 1
+destination:
+    catalog:
+        schema: dbo
+        view: DimAssessmentItem
+sql:
+    dbo_DimAssessmentItem_step1:
+        statement: |
+            SELECT * FROM 
+            OPENROWSET(
+                BULK 'dbo/DimAssessmentItem',
+                DATA_SOURCE = '$(data_sources.values.gold_enterprisedw_v1p0_data_source)',
+                FORMAT='DELTA'
+            ) nyc
+            WHERE DistrictId = '$(sql_scopes.values.sql_vw_district_id)'
+depends_on:
+    sources: []
+    transformed_tables: []
+dataflow_path_config: __default_dataflow

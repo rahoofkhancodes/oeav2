@@ -1,0 +1,42 @@
+version: '2.0'
+dialect: spark
+dataflow_path_config: "edfi_ods_transfer_raw_v5p2p0_to_bronzestaging_v5p2p0"
+control:
+  enforce_directory_watermark: false
+  enforce_schema: true
+  function_version: v2
+source:
+  relative_path: 'ed-fi_attemptStatusDescriptors'
+  format: "json"
+  read_options: $read_options.values.edfi_json_read_options             # Reference must be present in the master file
+  data_column: $edfi_raw_ingest_config.values.data_column
+  schema: NULL
+  batch_types: ['delta', 'delete']
+  path_layout: "2026.1.0"
+transformation:
+  # Order of Execution is hardcoded to the following (Left to Right): path_field_map -> exprs -> hash_field
+  path_field_map: $path_field_map.values.edfi_default_map_new
+  exprs: $edfi_raw_ingest_config.values.raw_transformation_exprs
+  hash_fields: []
+destination:
+  primary_key: ["id"]
+  partition_keys: ['_META_DISTRICT_ID', '_META_SCHOOL_YEAR', '_META_SOURCE_ID']
+  select_columns: $edfi_raw_ingest_config.values.select_columns
+  is_table_managed: $edfi_raw_ingest_config.values.is_destination_managed
+  write_type: "upsert"
+  upsert_extra_args:
+    prune_expr: NULL                                                    # Reference must be present in the master file
+    enable_surrogate_key: false
+    surrogate_key: _META_BRONZE_SURROGATE_KEY
+    compare_hash: false
+    compare_fields: "*"
+    update_fields: "*"
+    insert_fields: "*"
+  format: "delta"
+  scd_type: 1
+  delete_mode: "soft"
+  relative_path: 'edfi/attemptStatusDescriptors'                                # For external tables
+  catalog:
+    schema: "edfi"
+    table: "attemptStatusDescriptors"
+  write_options: $write_options.values.edfi_delta_write_options         # Reference must be present in the master file

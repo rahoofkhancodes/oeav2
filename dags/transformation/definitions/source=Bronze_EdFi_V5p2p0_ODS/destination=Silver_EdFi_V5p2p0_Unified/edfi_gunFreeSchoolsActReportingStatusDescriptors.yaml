@@ -1,0 +1,16 @@
+dataflow_path_config: "edfi_ods_transfer_bronze_v5p2p0_to_silver_v5p2p0"
+source:
+    catalog:
+        schema: "edfi"
+        table: "gunFreeSchoolsActReportingStatusDescriptors"
+    is_managed_table: false
+    filter: $filters.values.edfi_v5p2p0_normalize_source_filter # _META_SOURCE_ID = 'Local'
+destination:
+    partition_keys: ['DistrictId', 'SchoolYear', '_META_SOURCE_ID']
+    write_type: "upsert"
+    is_managed_table: true
+    filter: $filters.values.edfi_v5p2p0_normalize_destination_filter # _META_SOURCE_ID = 'Local'
+    create_empty_if_missing: true
+    use_natural_keys_for_edfi_id: true
+    write_options:
+        mergeSchema: 'true'

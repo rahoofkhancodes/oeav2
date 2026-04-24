@@ -1,0 +1,446 @@
+anchors:
+    global:
+        schema_enabled: &global_schema_enabled_flag false
+        system_lakehouse: &system_lakehouse "system_dev"
+    defaults:
+        default_workspace: &default_workspace "/opt/oeav2"
+        default_key_vault: &default_key_vault ""
+        default_managed_tables_flag: &default_managed_tables_flag true
+        default_enable_schemas: &default_enable_schemas false  
+        default_partition_keys: &default_partition_keys ['_META_DISTRICT_ID', '_META_SCHOOL_YEAR']
+        default_platform_name: &default_platform_name 'dev'
+        default_catalog_type: &default_catalog_type Null
+    edfi:  
+        general:
+          edfi_api_school_year: &edfi_api_school_year '2011'
+          session_school_years: &session_school_years ['2011']
+        v4p0p0:
+          raw_edfi_v4p0p0_lakehouse: &raw_edfi_v4p0p0_lakehouse "raw_edfi_v4p0p0_multitenant_dev"                         # NOTE: Ed-Fi Parameter 
+          bronze_edfi_v4p0p0_lakehouse: &bronze_edfi_v4p0p0_lakehouse "bronze_edfi_v4p0p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+          silver_edfi_v4p0p0_lakehouse: &silver_edfi_v4p0p0_lakehouse "silver_edfi_v4p0p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+          
+          edfi_v4p0p0_file_root: &edfi_v4p0p0_file_root 'data/modules/EdFi/Version=4.0.0/Id=Local'
+          edfi_v4p0p0_bronze_dag_id: &edfi_v4p0p0_bronze_dag_id 'edfi_transfer_v4p0p0_raw_to_bronze'
+          edfi_v4p0p0_bronze_master_file_rel_path: &edfi_v4p0p0_bronze_master_file_rel_path 'configs/global/hybrid/EdFi_v4.0.0.yaml'
+        v5p2p0:
+          raw_edfi_v5p2p0_lakehouse: &raw_edfi_v5p2p0_lakehouse "raw_edfi_v5p2p0_multitenant_dev"                         # NOTE: Ed-Fi Parameter 
+          bronze_edfi_v5p2p0_lakehouse: &bronze_edfi_v5p2p0_lakehouse "bronze_edfi_v5p2p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+          silver_edfi_v5p2p0_lakehouse: &silver_edfi_v5p2p0_lakehouse "silver_edfi_v5p2p0_multitenant_dev"                # NOTE: Ed-Fi Parameter
+          
+          edfi_v5p2p0_file_root: &edfi_v5p2p0_file_root 'data/modules/EdFi/Version=5.2.0/Id=Local'
+          edfi_v5p2p0_bronze_dag_id: &edfi_v5p2p0_bronze_dag_id 'edfi_transfer_v5p2p0_raw_to_bronze'
+          edfi_v5p2p0_bronze_master_file_rel_path: &edfi_v5p2p0_bronze_master_file_rel_path 'configs/global/hybrid/EdFi_v5.2.0.yaml'
+
+configs:
+    definition:
+        root: "configs/dags/orchestration"
+        lakehouse_name: *system_lakehouse
+        
+pipelines:
+    - name: dev_edfi_raw_to_gold
+      active: false
+      definition_relative_path: "definitions/development/edfi_raw_to_gold.yaml"
+    
+    - name: prod_edfi_raw_to_gold
+      active: false
+      definition_relative_path: "definitions/production/edfi_raw_to_gold.yaml"
+      
+references:
+    - name: workspaces
+      values:
+        default_workspace: *default_workspace
+    - name: lakehouses
+      values:
+        lh_system: *system_lakehouse
+        lh_raw_edfi_v4p0p0: *raw_edfi_v4p0p0_lakehouse
+        lh_bronze_edfi_v4p0p0: *bronze_edfi_v4p0p0_lakehouse
+        lh_checkpoints_edfi_v4p0p0: *raw_edfi_v4p0p0_lakehouse
+        
+        lh_silver_edfi_v5p2p0: *silver_edfi_v5p2p0_lakehouse
+        lh_raw_edfi_v5p2p0: *raw_edfi_v5p2p0_lakehouse
+        lh_bronze_edfi_v5p2p0: *bronze_edfi_v5p2p0_lakehouse
+        lh_checkpoints_edfi_v5p2p0: *raw_edfi_v5p2p0_lakehouse
+        lh_silver_edfi_v5p2p0: *silver_edfi_v5p2p0_lakehouse
+    - name: tenants
+      values:
+        grand_bend_isd: 'GrandBendISD'
+    - name: shared_context
+      values:
+        session_school_years: *session_school_years
+    - name: defaults
+      values:
+        default_workspace: *default_workspace
+        default_key_vault: *default_key_vault
+        default_managed_tables_flag: *default_managed_tables_flag
+        default_enable_schemas: *default_enable_schemas
+        default_partition_keys: *default_partition_keys
+        default_platform_name: *default_platform_name
+        default_catalog_type: *default_catalog_type
+    - name: properties
+      values:
+        default_control_params:
+          force_full_transfer: false
+          force_overwrite: false
+          lowercase_catalog: false
+          invalidate_cache: true
+          create_surrogate_key: false
+          bypass_buffering: true
+          write_options:
+            mergeSchema: "true"
+    - name: oea_context
+      values:
+        config: &oea_context_config
+            cloud_provider: local
+            enabled_components: ["compute", "catalog", "storage", "platform_utils"]
+            platform: dev
+            compute:
+              type: spark
+              init_config:
+                config:
+                  spark_conf:
+                    spark.databricks.delta.schema.autoMerge.enabled: "true"
+            key_vault:
+              type: az_key_vault
+              init_config:
+                config:
+                  key_vault: *default_key_vault
+                platform_utils: "<LocalUtils>"
+                prefer_platform_utils: true
+            storage:
+              type: local
+              init_config:
+                config: {}
+                platform_utils: "<LocalUtils>"
+                prefer_platform_utils: true
+                protocol: abfss
+              url_config:
+                system:
+                  root_level: *default_workspace
+                  sub_level: *system_lakehouse
+                default:
+                  root_level: *default_workspace
+                  sub_level: *system_lakehouse
+            catalog:
+              type: hive
+              init_config:
+                config:
+                  enable_schema: false
+            lakehouses: {}
+        configs: *oea_context_config
+    - name: edfi_connections
+      values:
+        edfi_v5p2p0:
+          edfiAPIURL: 'https://api.ed-fi.org/v7.3/api'
+          edfiMaxConcurrency: 4
+          edfiAPIInstanceId: ''
+          edfiClientId: 'key-vault-prefix-*'
+          edfiClientSecret: 'key-vault-prefix-*'
+          edfiBatchLimit: 300
+          edfiAPINumRetries: 5
+          edfiEndpointType: 'delta_and_delete'
+          edfiExtension: NULL
+          concurrency:
+              poolMaxsize: 16
+              workersMaxLimit: 16
+              workersMinLimit: 4
+              workerTimeThreshold: 30
+        fake_client:
+          edfiAPIURL: ''
+          edfiMaxConcurrency: 4
+          edfiAPIInstanceId: ''
+          edfiClientId: 'key-vault-prefix-*'
+          edfiClientSecret: 'key-vault-prefix-*'
+          edfiBatchLimit: 300
+          edfiAPINumRetries: 5
+          edfiEndpointType: 'delta_and_delete'
+          edfiExtension: NULL
+          concurrency:
+              poolMaxsize: 16
+              workersMaxLimit: 16
+              workersMinLimit: 4
+              workerTimeThreshold: 30
+    - name: edfi_context
+      values:
+        edfi_v4p0p0_file_root: *edfi_v4p0p0_file_root
+        edfi_v4p0p0_bronze_dag_id: *edfi_v4p0p0_bronze_dag_id
+        edfi_v4p0p0_bronze_master_file_rel_path: *edfi_v4p0p0_bronze_master_file_rel_path
+        edfi_v5p2p0_file_root: *edfi_v5p2p0_file_root
+        edfi_v5p2p0_bronze_dag_id: *edfi_v5p2p0_bronze_dag_id
+        edfi_v5p2p0_bronze_master_file_rel_path: *edfi_v5p2p0_bronze_master_file_rel_path
+        edfi_api_school_year: *edfi_api_school_year
+        edfi_dev_entities:
+          edfi_absenceEventCategoryDescriptors:
+            primary_key: ["id"]  
+          edfi_academicSubjectDescriptors:
+            primary_key: ["id"]
+          edfi_addressTypeDescriptors:
+            primary_key: ["id"]          
+        edfi_prod_entities:
+          edfi_absenceEventCategoryDescriptors:
+            primary_key: ["id"]  
+          edfi_academicSubjectDescriptors:
+            primary_key: ["id"]
+          edfi_addressTypeDescriptors:
+            primary_key: ["id"]
+          edfi_administrativeFundingControlDescriptors:
+            primary_key: ["id"]
+          edfi_assessmentCategoryDescriptors:
+            primary_key: ["id"]
+          edfi_assessmentItemCategoryDescriptors:
+            primary_key: ["id"]
+          edfi_assessmentItemResultDescriptors:
+            primary_key: ["id"]
+          edfi_assessmentItems:
+            primary_key: ["id"]
+          edfi_assessmentPeriodDescriptors:
+            primary_key: ["id"]
+          edfi_assessmentReportingMethodDescriptors:
+            primary_key: ["id"]
+          edfi_assessments:
+            primary_key: ["id"]
+          edfi_attendanceEventCategoryDescriptors:
+            primary_key: ["id"]
+          edfi_behaviorDescriptors:
+            primary_key: ["id"]
+          edfi_calendarDates:
+            primary_key: ["id"]
+          edfi_calendarEventDescriptors:
+            primary_key: ["id"]
+          edfi_calendars:
+            primary_key: ["id"]
+          edfi_careerPathwayDescriptors:
+            primary_key: ["id"]
+          edfi_charterStatusDescriptors:
+            primary_key: ["id"]
+          edfi_classPeriods:
+            primary_key: ["id"]
+          edfi_classroomPositionDescriptors:
+            primary_key: ["id"]
+          edfi_cohorts:
+            primary_key: ["id"]
+          edfi_cohortScopeDescriptors:
+            primary_key: ["id"]
+          edfi_cohortTypeDescriptors:
+            primary_key: ["id"]
+          edfi_communityOrganizations:
+            primary_key: ["id"]
+          edfi_communityProviders:
+            primary_key: ["id"]
+          edfi_continuationOfServicesReasonDescriptors:
+            primary_key: ["id"]
+          edfi_countryDescriptors:
+            primary_key: ["id"]
+          edfi_courseOfferings:
+            primary_key: ["id"]
+          edfi_courses:
+            primary_key: ["id"]
+          edfi_creditTypeDescriptors:
+            primary_key: ["id"]
+          edfi_cteProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_disabilityDescriptors:
+            primary_key: ["id"]
+          edfi_disabilityDesignationDescriptors:
+            primary_key: ["id"]
+          edfi_disabilityDeterminationSourceTypeDescriptors:
+            primary_key: ["id"]
+          edfi_disciplineActions:
+            primary_key: ["id"]
+          edfi_disciplineDescriptors:
+            primary_key: ["id"]
+          edfi_disciplineIncidents:
+            primary_key: ["id"]
+          edfi_educationalEnvironmentDescriptors:
+            primary_key: ["id"]
+          edfi_educationOrganizationIdentificationSystemDescriptors:
+            primary_key: ["id"]
+          edfi_educationServiceCenters:
+            primary_key: ["id"]
+          edfi_electronicMailTypeDescriptors:
+            primary_key: ["id"]
+          edfi_entryGradeLevelReasonDescriptors:
+            primary_key: ["id"]
+          edfi_entryTypeDescriptors:
+            primary_key: ["id"]
+          edfi_exitWithdrawTypeDescriptors:
+            primary_key: ["id"]
+          edfi_feederSchoolAssociations:
+            primary_key: ["id"]
+          edfi_gradeLevelDescriptors:
+            primary_key: ["id"]
+          edfi_grades:
+            primary_key: ["id"]
+          edfi_gradeTypeDescriptors:
+            primary_key: ["id"]
+          edfi_gradingPeriodDescriptors:
+            primary_key: ["id"]
+          edfi_gradingPeriods:
+            primary_key: ["id"]
+          edfi_graduationPlans:
+            primary_key: ["id"]
+          edfi_graduationPlanTypeDescriptors:
+            primary_key: ["id"]
+          edfi_homelessPrimaryNighttimeResidenceDescriptors:
+            primary_key: ["id"]
+          edfi_homelessProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_incidentLocationDescriptors:
+            primary_key: ["id"]
+          edfi_institutionTelephoneNumberTypeDescriptors:
+            primary_key: ["id"]
+          edfi_languageDescriptors:
+            primary_key: ["id"]
+          edfi_languageInstructionProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_languageUseDescriptors:
+            primary_key: ["id"]
+          edfi_learningStandards:
+            primary_key: ["id"]
+          edfi_levelOfEducationDescriptors:
+            primary_key: ["id"]
+          edfi_localEducationAgencies:
+            primary_key: ["id"]
+          edfi_localEducationAgencyCategoryDescriptors:
+            primary_key: ["id"]
+          edfi_locations:
+            primary_key: ["id"]
+          edfi_migrantEducationProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_monitoredDescriptors:
+            primary_key: ["id"]
+          edfi_neglectedOrDelinquentProgramDescriptors:
+            primary_key: ["id"]
+          edfi_neglectedOrDelinquentProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_objectiveAssessments:
+            primary_key: ["id"]
+          edfi_operationalStatusDescriptors:
+            primary_key: ["id"]
+          edfi_organizationDepartments:
+            primary_key: ["id"]
+          edfi_participationDescriptors:
+            primary_key: ["id"]
+          edfi_performanceLevelDescriptors:
+            primary_key: ["id"]
+          edfi_postSecondaryInstitutions:
+            primary_key: ["id"]
+          edfi_proficiencyDescriptors:
+            primary_key: ["id"]
+          edfi_programs:
+            primary_key: ["id"]
+          edfi_programSponsorDescriptors:
+            primary_key: ["id"]
+          edfi_programTypeDescriptors:
+            primary_key: ["id"]
+          edfi_progressDescriptors:
+            primary_key: ["id"]
+          edfi_progressLevelDescriptors:
+            primary_key: ["id"]
+          edfi_raceDescriptors:
+            primary_key: ["id"]
+          edfi_reasonExitedDescriptors:
+            primary_key: ["id"]
+          edfi_reporterDescriptionDescriptors:
+            primary_key: ["id"]
+          edfi_residencyStatusDescriptors:
+            primary_key: ["id"]
+          edfi_responseIndicatorDescriptors:
+            primary_key: ["id"]
+          edfi_resultDatatypeTypeDescriptors:
+            primary_key: ["id"]
+          edfi_schoolCategoryDescriptors:
+            primary_key: ["id"]
+          edfi_schoolFoodServiceProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_schools:
+            primary_key: ["id"]
+          edfi_schoolTypeDescriptors:
+            primary_key: ["id"]
+          edfi_schoolYearTypes:
+            primary_key: ["id"]
+          edfi_sections:
+            primary_key: ["id"]
+          edfi_serviceDescriptors:
+            primary_key: ["id"]
+          edfi_sessions:
+            primary_key: ["id"]
+          edfi_sexDescriptors:
+            primary_key: ["id"]
+          edfi_specialEducationProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_specialEducationSettingDescriptors:
+            primary_key: ["id"]
+          edfi_staffAbsenceEvents:
+            primary_key: ["id"]
+          edfi_staffClassificationDescriptors:
+            primary_key: ["id"]
+          edfi_staffEducationOrganizationAssignmentAssociations:
+            primary_key: ["id"]
+          edfi_staffEducationOrganizationEmploymentAssociations:
+            primary_key: ["id"]
+          edfi_staffs:
+            primary_key: ["id"]
+          edfi_staffSectionAssociations:
+            primary_key: ["id"]
+          edfi_stateAbbreviationDescriptors:
+            primary_key: ["id"]
+          edfi_stateEducationAgencies:
+            primary_key: ["id"]
+          edfi_studentAssessments:
+            primary_key: ["id"]
+          edfi_studentCharacteristicDescriptors:
+            primary_key: ["id"]
+          edfi_studentCohortAssociations:
+            primary_key: ["id"]
+          edfi_studentCTEProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentDisciplineIncidentBehaviorAssociations:   # v5.2.0
+            primary_key: ["id"]
+          edfi_studentDisciplineIncidentAssociations:
+            primary_key: ["id"]
+          edfi_studentEducationOrganizationAssociations:
+            primary_key: ["id"]
+          edfi_studentHomelessProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentLanguageInstructionProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentMigrantEducationProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentNeglectedOrDelinquentProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentParticipationCodeDescriptors:
+            primary_key: ["id"]
+          edfi_studentProgramAssociations:
+            primary_key: ["id"]
+          edfi_students:
+            primary_key: ["id"]
+          edfi_studentSchoolAssociations:
+            primary_key: ["id"]
+          edfi_studentSchoolAttendanceEvents:
+            primary_key: ["id"]
+          edfi_studentSchoolFoodServiceProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentSectionAssociations:
+            primary_key: ["id"]
+          edfi_studentSectionAttendanceEvents:
+            primary_key: ["id"]
+          edfi_studentSpecialEducationProgramAssociations:
+            primary_key: ["id"]
+          edfi_studentTitleIPartAProgramAssociations:
+            primary_key: ["id"]
+          edfi_technicalSkillsAssessmentDescriptors:
+            primary_key: ["id"]
+          edfi_telephoneNumberTypeDescriptors:
+            primary_key: ["id"]
+          edfi_termDescriptors:
+            primary_key: ["id"]
+          edfi_titleIPartAParticipantDescriptors:
+            primary_key: ["id"]
+          edfi_titleIPartAProgramServiceDescriptors:
+            primary_key: ["id"]
+          edfi_titleIPartASchoolDesignationDescriptors:
+            primary_key: ["id"]
+          edfi_weaponDescriptors:
+            primary_key: ["id"]
+
+
